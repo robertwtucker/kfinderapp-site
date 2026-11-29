@@ -3,7 +3,7 @@
 
 // Baseline screenshot + text capture for the Astro migration (Task 1, re-run after each port task).
 // playwright-core is not a project dep: install it in a scratch dir and run from there:
-//   cd <scratch> && npm i playwright-core@1 && node <repo>/docs/migration/capture.mjs <outDir> [baseUrl]
+//   cd <scratch> && npm i playwright-core@1 && node <repo>/docs/migration/capture.mjs <outDir> [baseUrl] [only,names]
 // Uses the system Chrome (channel: 'chrome'). Writes <name>--<viewport>.png (full page) and,
 // on the desktop pass, <name>.txt (the rendered text of <main>) for diffing wording.
 import { createRequire } from 'node:module'
@@ -13,6 +13,7 @@ const { chromium } = require('playwright-core')
 
 const outDir = process.argv[2]
 const base = (process.argv[3] ?? 'https://kfinderapp.com').replace(/\/$/, '')
+const only = process.argv[4]?.split(',')
 mkdirSync(outDir, { recursive: true })
 
 const pages = {
@@ -53,6 +54,7 @@ for (const [vpName, vp] of Object.entries(viewports)) {
   const ctx = await browser.newContext(vp)
   const page = await ctx.newPage()
   for (const [name, path] of Object.entries(pages)) {
+    if (only && !only.includes(name)) continue
     const res = await page.goto(base + path, { waitUntil: 'networkidle' })
     await settle(page)
     await page.screenshot({ path: `${outDir}/${name}--${vpName}.png`, fullPage: true })

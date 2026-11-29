@@ -1,0 +1,26 @@
+---
+/**
+ * SPDX-FileCopyrightText: (c) 2024 Robert Tucker
+ * SPDX-License-Identifier: MIT
+ */
+
+import type { HTMLAttributes } from 'astro/types'
+
+type Props = HTMLAttributes<'a'>
+
+// Same rule as the Next-era components/link.tsx: site paths and in-page anchors are plain
+// links; anything else opens in a new tab.
+const { href, ...rest } = Astro.props
+const url = String(href ?? '')
+const isLocal = url.startsWith('/') || url.startsWith('#')
+---
+
+{isLocal ? (
+  <a href={url} {...rest}>
+    <slot />
+  </a>
+) : (
+  <a href={url} target="_blank" rel="noopener noreferrer" {...rest}>
+    <slot />
+  </a>
+)}

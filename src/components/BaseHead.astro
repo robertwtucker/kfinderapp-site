@@ -1,0 +1,36 @@
+---
+/**
+ * SPDX-FileCopyrightText: (c) 2024 Robert Tucker
+ * SPDX-License-Identifier: MIT
+ */
+
+import site from '@/config/site'
+
+interface Props {
+  title: string
+}
+
+const { title } = Astro.props
+const telemetryDeckAppId = import.meta.env.PROD ? site.telemetryDeckAppId : undefined
+---
+
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>{title}</title>
+<meta name="description" content={site.description} />
+<link rel="icon" href={site.icon} />
+{telemetryDeckAppId && <script is:inline define:vars={{ appID: telemetryDeckAppId }}>
+  // One-shot pageview per full page load, same payload as TelemetryDeck's Web SDK.
+  fetch('https://nom.telemetrydeck.com/v2/w/', {
+    method: 'POST',
+    mode: 'cors',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      appID,
+      url: window.location.href,
+      referrer: document.referrer,
+      locale: navigator.language,
+      telemetryClientVersion: 'WebSDK 1.1.0',
+    }),
+  }).catch(() => {})
+</script>}
