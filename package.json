@@ -2,11 +2,13 @@
   "name": "kfinderapp-site",
   "version": "0.2.26",
   "private": true,
+  "type": "module",
   "scripts": {
-    "dev": "next dev --turbopack",
-    "build": "next build",
-    "start": "next start",
-    "lint": "eslint ."
+    "dev": "astro dev",
+    "build": "astro check && astro build",
+    "preview": "astro preview",
+    "typecheck": "astro check",
+    "lint": "eslint src"
   },
   "license": "MIT",
   "repository": {
@@ -17,46 +19,27 @@
     "url": "https://github.com/robertwtucker/kfinderapp-site/issues"
   },
   "dependencies": {
-    "@radix-ui/react-accordion": "^1.3.1",
-    "@radix-ui/react-icons": "^1.3.2",
-    "@radix-ui/react-slot": "^1.3.3",
-    "class-variance-authority": "^0.7.1",
-    "clsx": "^2.1.1",
-    "lucide-react": "^1.27.0",
-    "next": "16.4.5",
-    "react": "^19.3.1",
-    "react-dom": "^19.3.1",
-    "tailwind-merge": "^3.7.0",
-    "tw-animate-css": "^1.4.0"
+    "@astrojs/check": "^0.9.12",
+    "@tailwindcss/vite": "^4.3.5",
+    "astro": "^7.4.13"
   },
   "devDependencies": {
-    "@ianvs/prettier-plugin-sort-imports": "^4.7.1",
-    "@tailwindcss/postcss": "^4.3.3",
-    "@types/node": "^26.6.6",
-    "@types/react": "^19.3.0",
-    "@types/react-dom": "^19.2.3",
-    "eslint": "^9.39.2",
-    "eslint-config-next": "^16.4.3",
+    "@eslint/js": "^10.0.1",
+    "@typescript-eslint/parser": "^8.74.0",
+    "eslint": "^10.16.0",
     "eslint-config-prettier": "^10.1.8",
+    "eslint-plugin-astro": "^3.2.3",
     "eslint-plugin-prettier": "^5.5.6",
+    "globals": "^17.14.0",
     "prettier": "^3.9.10",
+    "prettier-plugin-astro": "^1.1.2",
+    "prettier-plugin-tailwindcss": "^0.8.1",
     "tailwindcss": "^4.3.3",
-    "typescript": "^6.0.3"
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.74.0"
   },
   "packageManager": "pnpm@10.33.2",
   "pnpm": {
-    "overrides": {
-      "postcss@<8.5.18": "^8.5.18",
-      "brace-expansion@<1.1.16": "^1.1.16",
-      "brace-expansion@>=3.0.0 <5.0.7": "^5.0.7",
-      "js-yaml@<4.3.0": "^4.3.0",
-      "sharp@<0.35.0": "^0.35.0",
-      "@babel/core@<7.29.6": "^7.29.6",
-      "flatted@<3.4.2": "^3.4.2",
-      "minimatch@<3.1.3": "^3.1.3",
-      "nanoid@<3.3.18": "^3.3.18",
-      "browserslist@<4.28.7": "^4.28.7",
-      "source-map-js@<1.2.2": "^1.2.2"
-    }
+    "overrides": {}
   }
 }

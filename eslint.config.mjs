@@ -1,18 +1,28 @@
 // SPDX-FileCopyrightText: (c) 2024 Robert Tucker
 // SPDX-License-Identifier: MIT
 
-import nextConfig from 'eslint-config-next'
-import nextCoreWebVitals from 'eslint-config-next/core-web-vitals'
-import nextTypescript from 'eslint-config-next/typescript'
-import eslintConfigPrettier from 'eslint-config-prettier'
+import js from '@eslint/js'
+import tseslint from 'typescript-eslint'
+import astro from 'eslint-plugin-astro'
+import prettierRecommended from 'eslint-plugin-prettier/recommended'
+import globals from 'globals'
+import { defineConfig } from 'eslint/config'
 
-/** @type {import("eslint").Linter.Config[]} */
-const config = [
-  { ignores: ['dist/*', '.cache', 'public', 'node_modules', '*.esm.js'] },
-  ...nextConfig,
-  ...nextCoreWebVitals,
-  ...nextTypescript,
-  eslintConfigPrettier,
-]
-
-export default config
+export default defineConfig(
+  { ignores: ['dist/', '.astro/', 'node_modules/'] },
+  js.configs.recommended,
+  tseslint.configs.recommended,
+  astro.configs.recommended,
+  prettierRecommended,
+  {
+    // eslint-plugin-astro lints each <script> as a virtual file; Prettier can't format those
+    // fragments, and the .astro file as a whole is already checked by prettier/prettier.
+    files: ['**/*.astro/*.js', '**/*.astro/*.ts'],
+    rules: { 'prettier/prettier': 'off' },
+  },
+  {
+    languageOptions: {
+      globals: { ...globals.browser, ...globals.node },
+    },
+  }
+)
