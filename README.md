@@ -9,8 +9,18 @@
 
 This is the source repository for the website supporting the KFinder mobile
 application. The live site can be viewed at [https://kfinderapp.com](https://kfinderapp.com).
+It is a static site built with [Astro](https://astro.build) and
+[Tailwind CSS](https://tailwindcss.com).
 
 ## Development
+
+```bash
+pnpm install
+pnpm dev       # local dev server
+pnpm build     # type check + static build to dist/
+pnpm preview   # serve dist/ locally
+pnpm lint
+```
 
 Since this repository is published directly to [Vercel](https://vercel.com) via
 their integration, there is only one long-running branch. Minor changes are
