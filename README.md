@@ -22,10 +22,10 @@ pnpm preview   # serve dist/ locally
 pnpm lint
 ```
 
-Since this repository is published directly to [Vercel](https://vercel.com) via
-their integration, there is only one long-running branch. Minor changes are
-generally applied directly to `master`. Larger, more complex changes are
-undertaken in a feature-branch before being merged with a push request.
+Pushes to `master` deploy automatically: GitHub Actions builds the site and syncs it
+to a private S3 bucket behind CloudFront (see `CLAUDE.md` for the details). Minor
+changes are generally applied directly to `master`. Larger, more complex changes are
+undertaken in a feature-branch before being merged with a pull request.
 
 ## Roadmap
 
