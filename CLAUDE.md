@@ -29,7 +29,7 @@ There is no test suite. For visual or text regressions, `docs/migration/capture.
 
 **Routing**: File-based via `src/pages/`. Routes: `/`, `/support`, `/legal/privacy`, `/legal/terms`, `/legal/disclaimer`, plus `404`.
 
-**URLs have no trailing slash, and must not change.** The iOS app hard-codes `https://kfinderapp.com/legal/{privacy,terms,disclaimer}`, and App Store Connect links `/support` and the privacy policy. `astro.config.mjs` uses `trailingSlash: 'never'` and `build.format: 'file'` (`dist/legal/privacy.html`). CloudFront serves those as slashless URLs through `aws/viewer-request.js` (see Hosting). `vercel.json` does the same on Vercel until the DNS cutover.
+**URLs have no trailing slash, and must not change.** The iOS app hard-codes `https://kfinderapp.com/legal/{privacy,terms,disclaimer}`, and App Store Connect links `/support` and the privacy policy. `astro.config.mjs` uses `trailingSlash: 'never'` and `build.format: 'file'` (`dist/legal/privacy.html`). CloudFront serves those as slashless URLs through `aws/viewer-request.js` (see Hosting).
 
 **Layout and components**: `src/layouts/BaseLayout.astro` (props `{ title? }`: absent gives `KFinder App`, present gives `<title> | KFinder`) wraps `BaseHead`, `Header`, `main`, and `Footer`. `src/components/Link.astro` keeps the old smart-link rule: `/…` and `#…` render plain `<a>`, and anything else opens in a new tab with `rel="noopener noreferrer"`.
 
