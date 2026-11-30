@@ -43,6 +43,9 @@ function handler(event) {
       statusDescription: 'Permanent Redirect',
       headers: {
         location: { value: 'https://' + canonicalHost + path + queryString(request.querystring) },
+        // Viewer-response functions don't run on responses generated here; keep in sync with
+        // viewer-response.js.
+        'strict-transport-security': { value: 'max-age=63072000' },
       },
     }
   }
