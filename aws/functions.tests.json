@@ -186,6 +186,17 @@
     }
   },
   {
+    "name": "redirect carries hsts",
+    "host": "www.kfinderapp.com",
+    "uri": "/legal/privacy/",
+    "expect": {
+      "headers": {
+        "location": "https://kfinderapp.com/legal/privacy",
+        "strict-transport-security": "max-age=63072000"
+      }
+    }
+  },
+  {
     "name": "hsts added",
     "event": "viewer-response",
     "host": "kfinderapp.com",
