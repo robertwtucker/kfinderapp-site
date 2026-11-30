@@ -59,7 +59,7 @@ The file in the repo is the source of truth. It is applied with the CLI (`create
 
 - **Function:** associate it with the default behavior as a viewer request.
 - **Custom error responses:** map 403 and 404 to `/404.html` with response code 404, error-caching TTL 10s. A missing object returns 403 from S3, because CloudFront can't list the bucket.
-- **Response headers policy** `kfinderapp-hsts`: `Strict-Transport-Security: max-age=63072000`, with no `includeSubDomains` or `preload`, which matches today. Override the origin.
+- **HSTS** via a viewer-response CloudFront Function, `aws/viewer-response.js` (`kfinderapp-viewer-response`): `Strict-Transport-Security: max-age=63072000`, with no `includeSubDomains` or `preload`, which matches today. It overrides any origin value. It is a function rather than a response headers policy because the distribution is on CloudFront's Free flat-rate plan, which rejects custom response headers policies. The blog uses the same pattern.
 
 Before applying each change, I'll show Robert the exact CLI command and the config diff, and get his OK.
 

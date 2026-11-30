@@ -184,5 +184,61 @@
     "expect": {
       "uri": "/.well-known/x.html"
     }
+  },
+  {
+    "name": "hsts added",
+    "event": "viewer-response",
+    "host": "kfinderapp.com",
+    "uri": "/support.html",
+    "expect": {
+      "headers": {
+        "strict-transport-security": "max-age=63072000"
+      }
+    }
+  },
+  {
+    "name": "hsts on 404",
+    "event": "viewer-response",
+    "host": "kfinderapp.com",
+    "uri": "/404.html",
+    "status": 404,
+    "expect": {
+      "headers": {
+        "strict-transport-security": "max-age=63072000"
+      }
+    }
+  },
+  {
+    "name": "origin headers kept",
+    "event": "viewer-response",
+    "host": "kfinderapp.com",
+    "uri": "/support.html",
+    "responseHeaders": {
+      "cache-control": {
+        "value": "public,max-age=0,must-revalidate"
+      }
+    },
+    "expect": {
+      "headers": {
+        "strict-transport-security": "max-age=63072000",
+        "cache-control": "public,max-age=0,must-revalidate"
+      }
+    }
+  },
+  {
+    "name": "origin hsts overridden",
+    "event": "viewer-response",
+    "host": "kfinderapp.com",
+    "uri": "/support.html",
+    "responseHeaders": {
+      "strict-transport-security": {
+        "value": "max-age=1"
+      }
+    },
+    "expect": {
+      "headers": {
+        "strict-transport-security": "max-age=63072000"
+      }
+    }
   }
 ]

@@ -1,24 +1,25 @@
 // SPDX-FileCopyrightText: (c) 2024 Robert Tucker
 // SPDX-License-Identifier: MIT
 
-// Runs aws/viewer-request.tests.json against aws/viewer-request.js.
+// Runs aws/functions.tests.json against the CloudFront Functions in aws/.
+// Each case's `event` (default viewer-request) picks aws/<event>.js, deployed as kfinderapp-<event>.
 //   node aws/test-function.mjs         evaluate locally in a node:vm context
 //   node aws/test-function.mjs --aws   run each case through `aws cloudfront test-function`
-//                                      against the DEVELOPMENT stage of kfinderapp-viewer-request
+//                                      against the function's DEVELOPMENT stage
 import { execFileSync } from 'node:child_process'
 import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import vm from 'node:vm'
 
-const FUNCTION_NAME = 'kfinderapp-viewer-request'
 const dir = new URL('.', import.meta.url).pathname
-const cases = JSON.parse(readFileSync(join(dir, 'viewer-request.tests.json'), 'utf8'))
+const cases = JSON.parse(readFileSync(join(dir, 'functions.tests.json'), 'utf8'))
 const useAws = process.argv.includes('--aws')
+const eventType = (c) => c.event ?? 'viewer-request'
 
 const eventFor = (c) => ({
   version: '1.0',
-  context: { eventType: 'viewer-request' },
+  context: { eventType: eventType(c) },
   viewer: { ip: '1.2.3.4' },
   request: {
     method: 'GET',
@@ -27,43 +28,56 @@ const eventFor = (c) => ({
     headers: { host: { value: c.host } },
     cookies: {},
   },
+  ...(eventType(c) === 'viewer-response' && {
+    response: {
+      statusCode: c.status ?? 200,
+      statusDescription: 'OK',
+      headers: c.responseHeaders ?? {},
+      cookies: {},
+    },
+  }),
 })
 
-const runLocal = () => {
-  const code = readFileSync(join(dir, 'viewer-request.js'), 'utf8')
-  const handler = vm.runInNewContext(`${code}\n;handler`, {})
-  // Round-trip through JSON so results look like the AWS output (plain objects only).
-  return (event) => JSON.parse(JSON.stringify(handler(event)))
+const localRunner = () => {
+  const handlers = {}
+  return (c) => {
+    const type = eventType(c)
+    handlers[type] ??= vm.runInNewContext(
+      `${readFileSync(join(dir, `${type}.js`), 'utf8')}\n;handler`,
+      {}
+    )
+    // Round-trip through JSON so results look like the AWS output (plain objects only).
+    return JSON.parse(JSON.stringify(handlers[type](eventFor(c))))
+  }
 }
 
-const runAws = () => {
-  const etag = execFileSync(
-    'aws',
-    ['cloudfront', 'describe-function', '--name', FUNCTION_NAME, '--stage', 'DEVELOPMENT'],
-    { encoding: 'utf8' }
-  )
-  const ifMatch = JSON.parse(etag).ETag
+const awsRunner = () => {
+  const etags = {}
   const tmp = mkdtempSync(join(tmpdir(), 'cf-test-'))
-  return (event, i) => {
+  const aws = (...args) => JSON.parse(execFileSync('aws', args, { encoding: 'utf8' }))
+  return (c, i) => {
+    const name = `kfinderapp-${eventType(c)}`
+    etags[name] ??= aws(
+      'cloudfront',
+      'describe-function',
+      '--name',
+      name,
+      '--stage',
+      'DEVELOPMENT'
+    ).ETag
     const file = join(tmp, `event-${i}.json`)
-    writeFileSync(file, JSON.stringify(event))
-    const out = JSON.parse(
-      execFileSync(
-        'aws',
-        [
-          'cloudfront',
-          'test-function',
-          '--name',
-          FUNCTION_NAME,
-          '--if-match',
-          ifMatch,
-          '--stage',
-          'DEVELOPMENT',
-          '--event-object',
-          `fileb://${file}`,
-        ],
-        { encoding: 'utf8' }
-      )
+    writeFileSync(file, JSON.stringify(eventFor(c)))
+    const out = aws(
+      'cloudfront',
+      'test-function',
+      '--name',
+      name,
+      '--if-match',
+      etags[name],
+      '--stage',
+      'DEVELOPMENT',
+      '--event-object',
+      `fileb://${file}`
     ).TestResult
     if (out.FunctionErrorMessage) throw new Error(out.FunctionErrorMessage)
     const result = JSON.parse(out.FunctionOutput)
@@ -72,27 +86,35 @@ const runAws = () => {
   }
 }
 
-const verdict = (expect, result) => {
-  if (expect.redirect !== undefined) {
-    const got = `${result.statusCode} ${result.headers?.location?.value}`
-    return [got === `308 ${expect.redirect}`, got]
-  }
-  const got = result.statusCode ? `${result.statusCode} (redirect)` : result.uri
-  return [got === expect.uri, got]
+const describe = (expect) => {
+  if (expect.redirect !== undefined) return `308 ${expect.redirect}`
+  if (expect.headers !== undefined) return JSON.stringify(expect.headers)
+  return expect.uri
 }
 
-const run = useAws ? runAws() : runLocal()
+const actual = (expect, result) => {
+  if (expect.redirect !== undefined)
+    return `${result.statusCode} ${result.headers?.location?.value}`
+  if (expect.headers !== undefined) {
+    const picked = {}
+    for (const k of Object.keys(expect.headers)) picked[k] = result.headers?.[k]?.value
+    return JSON.stringify(picked)
+  }
+  return result.statusCode ? `${result.statusCode} (redirect)` : result.uri
+}
+
+const run = useAws ? awsRunner() : localRunner()
 let failed = 0
 cases.forEach((c, i) => {
-  let ok, got
+  const want = describe(c.expect)
+  let got
   try {
-    ;[ok, got] = verdict(c.expect, run(eventFor(c), i))
+    got = actual(c.expect, run(c, i))
   } catch (e) {
-    ok = false
     got = `error: ${e.message}`
   }
+  const ok = got === want
   if (!ok) failed++
-  const want = c.expect.redirect !== undefined ? `308 ${c.expect.redirect}` : c.expect.uri
   console.log(
     `${ok ? 'ok  ' : 'FAIL'} ${c.name}${ok ? '' : `\n     want ${want}\n     got  ${got}`}`
   )
