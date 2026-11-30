@@ -1,0 +1,188 @@
+[
+  {
+    "name": "root passes",
+    "host": "kfinderapp.com",
+    "uri": "/",
+    "expect": {
+      "uri": "/"
+    }
+  },
+  {
+    "name": "support rewrites",
+    "host": "kfinderapp.com",
+    "uri": "/support",
+    "expect": {
+      "uri": "/support.html"
+    }
+  },
+  {
+    "name": "legal rewrites",
+    "host": "kfinderapp.com",
+    "uri": "/legal/privacy",
+    "expect": {
+      "uri": "/legal/privacy.html"
+    }
+  },
+  {
+    "name": "404 path rewrites",
+    "host": "kfinderapp.com",
+    "uri": "/404",
+    "expect": {
+      "uri": "/404.html"
+    }
+  },
+  {
+    "name": "unknown rewrites",
+    "host": "kfinderapp.com",
+    "uri": "/this-page-does-not-exist",
+    "expect": {
+      "uri": "/this-page-does-not-exist.html"
+    }
+  },
+  {
+    "name": "asset passes",
+    "host": "kfinderapp.com",
+    "uri": "/favicon.ico",
+    "expect": {
+      "uri": "/favicon.ico"
+    }
+  },
+  {
+    "name": "hashed css passes",
+    "host": "kfinderapp.com",
+    "uri": "/_astro/BaseLayout.DZAenGnj.css",
+    "expect": {
+      "uri": "/_astro/BaseLayout.DZAenGnj.css"
+    }
+  },
+  {
+    "name": "slash redirects",
+    "host": "kfinderapp.com",
+    "uri": "/support/",
+    "expect": {
+      "redirect": "https://kfinderapp.com/support"
+    }
+  },
+  {
+    "name": "nested slash redirects",
+    "host": "kfinderapp.com",
+    "uri": "/legal/privacy/",
+    "expect": {
+      "redirect": "https://kfinderapp.com/legal/privacy"
+    }
+  },
+  {
+    "name": "double slash redirects",
+    "host": "kfinderapp.com",
+    "uri": "/support//",
+    "expect": {
+      "redirect": "https://kfinderapp.com/support"
+    }
+  },
+  {
+    "name": "html redirects",
+    "host": "kfinderapp.com",
+    "uri": "/legal/terms.html",
+    "expect": {
+      "redirect": "https://kfinderapp.com/legal/terms"
+    }
+  },
+  {
+    "name": "index.html redirects",
+    "host": "kfinderapp.com",
+    "uri": "/index.html",
+    "expect": {
+      "redirect": "https://kfinderapp.com/"
+    }
+  },
+  {
+    "name": "query kept",
+    "host": "kfinderapp.com",
+    "uri": "/support/",
+    "querystring": {
+      "a": {
+        "value": "1"
+      }
+    },
+    "expect": {
+      "redirect": "https://kfinderapp.com/support?a=1"
+    }
+  },
+  {
+    "name": "multi-value query kept",
+    "host": "kfinderapp.com",
+    "uri": "/support.html",
+    "querystring": {
+      "a": {
+        "value": "1",
+        "multiValue": [
+          {
+            "value": "1"
+          },
+          {
+            "value": "2"
+          }
+        ]
+      }
+    },
+    "expect": {
+      "redirect": "https://kfinderapp.com/support?a=1&a=2"
+    }
+  },
+  {
+    "name": "www root",
+    "host": "www.kfinderapp.com",
+    "uri": "/",
+    "expect": {
+      "redirect": "https://kfinderapp.com/"
+    }
+  },
+  {
+    "name": "www page",
+    "host": "www.kfinderapp.com",
+    "uri": "/legal/privacy",
+    "expect": {
+      "redirect": "https://kfinderapp.com/legal/privacy"
+    }
+  },
+  {
+    "name": "www + slash one hop",
+    "host": "www.kfinderapp.com",
+    "uri": "/legal/privacy/",
+    "expect": {
+      "redirect": "https://kfinderapp.com/legal/privacy"
+    }
+  },
+  {
+    "name": "cloudfront host rewrites",
+    "host": "d39sx10txqioq5.cloudfront.net",
+    "uri": "/support",
+    "expect": {
+      "uri": "/support.html"
+    }
+  },
+  {
+    "name": "cloudfront host slash keeps host",
+    "host": "d39sx10txqioq5.cloudfront.net",
+    "uri": "/support/",
+    "expect": {
+      "redirect": "https://d39sx10txqioq5.cloudfront.net/support"
+    }
+  },
+  {
+    "name": "encoded path untouched",
+    "host": "kfinderapp.com",
+    "uri": "/legal/privacy%20x",
+    "expect": {
+      "uri": "/legal/privacy%20x.html"
+    }
+  },
+  {
+    "name": "dot in earlier segment",
+    "host": "kfinderapp.com",
+    "uri": "/.well-known/x",
+    "expect": {
+      "uri": "/.well-known/x.html"
+    }
+  }
+]
