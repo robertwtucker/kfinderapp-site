@@ -6,6 +6,8 @@
 //   node aws/test-function.mjs         evaluate locally in a node:vm context
 //   node aws/test-function.mjs --aws   run each case through `aws cloudfront test-function`
 //                                      against the function's DEVELOPMENT stage
+// test-function gives request.rawQueryString() no query string (it returns undefined for any
+// test event), so --aws skips cases with a `rawQuery`. Check those live with curl after publishing.
 import { execFileSync } from 'node:child_process'
 import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -17,6 +19,22 @@ const cases = JSON.parse(readFileSync(join(dir, 'functions.tests.json'), 'utf8')
 const useAws = process.argv.includes('--aws')
 const eventType = (c) => c.event ?? 'viewer-request'
 
+// A case's `rawQuery` is the query string as sent, without the `?` (absent: no `?` at all).
+// Parse it the way CloudFront does for the event's `querystring`: first value in `value`,
+// and every value in `multiValue` when a key repeats.
+const parseQuery = (raw) => {
+  const qs = {}
+  if (!raw) return qs
+  for (const part of raw.split('&')) {
+    const i = part.indexOf('=')
+    const key = i === -1 ? part : part.slice(0, i)
+    const value = i === -1 ? '' : part.slice(i + 1)
+    if (!qs[key]) qs[key] = { value }
+    else (qs[key].multiValue ??= [{ value: qs[key].value }]).push({ value })
+  }
+  return qs
+}
+
 const eventFor = (c) => ({
   version: '1.0',
   context: { eventType: eventType(c) },
@@ -24,7 +42,7 @@ const eventFor = (c) => ({
   request: {
     method: 'GET',
     uri: c.uri,
-    querystring: c.querystring ?? {},
+    querystring: parseQuery(c.rawQuery),
     headers: { host: { value: c.host } },
     cookies: {},
   },
@@ -46,8 +64,11 @@ const localRunner = () => {
       `${readFileSync(join(dir, `${type}.js`), 'utf8')}\n;handler`,
       {}
     )
+    const event = eventFor(c)
+    // The cloudfront-js-2.0 runtime provides this helper on the request; node:vm doesn't.
+    event.request.rawQueryString = () => c.rawQuery
     // Round-trip through JSON so results look like the AWS output (plain objects only).
-    return JSON.parse(JSON.stringify(handlers[type](eventFor(c))))
+    return JSON.parse(JSON.stringify(handlers[type](event)))
   }
 }
 
@@ -105,7 +126,13 @@ const actual = (expect, result) => {
 
 const run = useAws ? awsRunner() : localRunner()
 let failed = 0
+let skipped = 0
 cases.forEach((c, i) => {
+  if (useAws && c.rawQuery !== undefined) {
+    skipped++
+    console.log(`skip ${c.name} (no raw query string in test-function)`)
+    return
+  }
   const want = describe(c.expect)
   let got
   try {
@@ -119,5 +146,8 @@ cases.forEach((c, i) => {
     `${ok ? 'ok  ' : 'FAIL'} ${c.name}${ok ? '' : `\n     want ${want}\n     got  ${got}`}`
   )
 })
-console.log(`${cases.length - failed}/${cases.length} passed (${useAws ? 'aws' : 'local'})`)
+const ran = cases.length - skipped
+console.log(
+  `${ran - failed}/${ran} passed (${useAws ? 'aws' : 'local'})${skipped ? `, ${skipped} skipped` : ''}`
+)
 process.exit(failed ? 1 : 0)
