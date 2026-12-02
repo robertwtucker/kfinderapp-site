@@ -208,7 +208,7 @@
     }
   },
   {
-    "name": "hsts on 404",
+    "name": "viewer-response sets hsts regardless of status (CloudFront skips >=400 live)",
     "event": "viewer-response",
     "host": "kfinderapp.com",
     "uri": "/404.html",
