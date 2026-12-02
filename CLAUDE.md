@@ -13,9 +13,10 @@ Marketing website for the KFinder iOS app (anti-coagulation therapy management w
 - **Preview**: `pnpm preview` (serves `dist/`)
 - **Typecheck**: `pnpm typecheck`
 - **Lint**: `pnpm lint` (ESLint with `eslint-plugin-astro`, `typescript-eslint`, Prettier)
-- **Package manager**: pnpm (version pinned in `package.json#packageManager`)
+- **CloudFront Function tests**: `node aws/test-function.mjs` (local `node:vm`, also run by CI); `--aws` runs them through `aws cloudfront test-function` (see Hosting)
+- **Package manager**: pnpm 12 (version pinned in `package.json#packageManager`; packages allowed to run install scripts are listed under `allowBuilds` in `pnpm-workspace.yaml`)
 
-There is no test suite. For visual or text regressions, `docs/migration/capture.mjs` screenshots every page and dumps its `<main>` text (usage in its header comment). Diff the output against `docs/migration/baseline/`, which was captured from production before the migration.
+Apart from the CloudFront Function tests, there is no test suite. For visual or text regressions, `docs/migration/capture.mjs` screenshots every page and dumps its `<main>` text (usage in its header comment). Diff the output against `docs/migration/baseline/`, which was captured from production before the migration.
 
 ## Tech Stack
 
@@ -45,7 +46,7 @@ Distribution `E1NQG4IMLEUMVY` is on CloudFront's Free flat-rate plan, which rule
 - `aws/viewer-response.js` (`kfinderapp-viewer-response`): `Strict-Transport-Security: max-age=63072000`.
 - Custom error responses: 403 and 404 → `/404.html` with status 404. S3 answers 403 for a missing key, since CloudFront can't list the bucket.
 
-To change a function, edit it and `aws/functions.tests.json`, run `node aws/test-function.mjs`, then `update-function` (DEVELOPMENT) → `node aws/test-function.mjs --aws` → `publish-function`.
+To change a function, edit it and `aws/functions.tests.json`, run `node aws/test-function.mjs`, then `update-function` (DEVELOPMENT) → `node aws/test-function.mjs --aws` → `publish-function`. `test-function` can't supply a raw query string (`request.rawQueryString()` returns `undefined` for any test event), so `--aws` skips the `rawQuery` cases: after publishing, check those live with `curl -sI`, e.g. `'https://kfinderapp.com/support/?b=1&a=2&b=3'` → `location: …/support?b=1&a=2&b=3`.
 
 ## Conventions
 
@@ -55,7 +56,7 @@ To change a function, edit it and `aws/functions.tests.json`, run `node aws/test
 ## Workflow
 
 - Direct commits to `master` for minor changes; feature branches for complex changes
-- CI runs `pnpm build` on push/PR to master (Node.js 24)
+- CI runs the CloudFront Function tests and `pnpm build` on push/PR to master (Node.js 24)
 - PR titles must follow semantic commit format (enforced by CI)
-- Dependabot runs monthly for npm dependency updates
-- Every push and PR builds. Pushes to `master` also run the `deploy` job (`Production` environment): GitHub OIDC → IAM role `gha-kfinderapp-site-deploy`, `aws s3 sync` (`_astro/` immutable, everything else `max-age=0, must-revalidate`), then a CloudFront invalidation. AWS settings are `Production` environment variables (`AWS_ROLE_ARN`, `AWS_REGION`, `S3_BUCKET`, `CF_DISTRIBUTION_ID`).
+- Dependabot runs monthly for npm and GitHub Actions updates (third-party actions are SHA-pinned; Dependabot bumps the SHA and version comment)
+- Every push and PR builds. Pushes to `master` also run the `deploy` job (`Production` environment): GitHub OIDC → IAM role `gha-kfinderapp-site-deploy`, then upload first and delete last: `aws s3 sync` of `_astro/` (immutable, no `--delete`), everything else with `--delete` (`max-age=0, must-revalidate`), a CloudFront invalidation, and finally `_astro/` again with `--delete` to remove stale hashed assets. AWS settings are `Production` environment variables (`AWS_ROLE_ARN`, `AWS_REGION`, `S3_BUCKET`, `CF_DISTRIBUTION_ID`).
