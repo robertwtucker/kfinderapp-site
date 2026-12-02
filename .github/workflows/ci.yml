@@ -58,10 +58,12 @@ jobs:
         with:
           role-to-assume: ${{ vars.AWS_ROLE_ARN }}
           aws-region: ${{ vars.AWS_REGION }}
-      - name: Sync hashed assets (long cache)
+      # Upload first, delete last: old HTML keeps working until it's replaced, because the
+      # hashed assets it references are removed only after the new HTML is in place.
+      - name: Upload hashed assets (long cache)
         run: >
           aws s3 sync dist/_astro s3://${{ vars.S3_BUCKET }}/_astro
-          --delete --cache-control "public,max-age=31536000,immutable"
+          --cache-control "public,max-age=31536000,immutable"
       - name: Sync everything else (revalidate)
         run: >
           aws s3 sync dist s3://${{ vars.S3_BUCKET }}
@@ -71,3 +73,7 @@ jobs:
         run: >
           aws cloudfront create-invalidation
           --distribution-id ${{ vars.CF_DISTRIBUTION_ID }} --paths "/*"
+      - name: Delete stale hashed assets
+        run: >
+          aws s3 sync dist/_astro s3://${{ vars.S3_BUCKET }}/_astro
+          --delete --cache-control "public,max-age=31536000,immutable"
