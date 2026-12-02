@@ -34,7 +34,7 @@ const faqs = [
     {faqs.map((faq) => (
       <details name="faq" class="group border-b">
         <summary class="flex flex-1 list-none items-center justify-between py-4 text-left text-sm font-medium transition-all hover:underline [&::-webkit-details-marker]:hidden">
-          {faq.question}
+          <h2>{faq.question}</h2>
           <ChevronDown class="text-muted-foreground size-4 shrink-0 transition-transform duration-200 group-open:rotate-180" />
         </summary>
         <div class="overflow-hidden text-sm">
