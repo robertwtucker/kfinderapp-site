@@ -11,18 +11,6 @@
 
 var CANONICAL_HOST = 'kfinderapp.com'
 
-function queryString(qs) {
-  var parts = []
-  Object.keys(qs).forEach(function (key) {
-    var entry = qs[key]
-    var values = entry.multiValue ? entry.multiValue : [entry]
-    values.forEach(function (v) {
-      parts.push(v.value === '' ? key : key + '=' + v.value)
-    })
-  })
-  return parts.length ? '?' + parts.join('&') : ''
-}
-
 function handler(event) {
   var request = event.request
   var host = request.headers.host ? request.headers.host.value : CANONICAL_HOST
@@ -38,11 +26,14 @@ function handler(event) {
   var canonicalHost = host === 'www.' + CANONICAL_HOST ? CANONICAL_HOST : host
 
   if (path !== uri || canonicalHost !== host) {
+    // The query string as sent (no `?`; undefined without one). The parsed request.querystring
+    // reorders keys and drops a bare `=`, so it can't be rebuilt from that.
+    var query = request.rawQueryString()
     return {
       statusCode: 308,
       statusDescription: 'Permanent Redirect',
       headers: {
-        location: { value: 'https://' + canonicalHost + path + queryString(request.querystring) },
+        location: { value: 'https://' + canonicalHost + path + (query ? '?' + query : '') },
         // Viewer-response functions don't run on responses generated here; keep in sync with
         // viewer-response.js.
         'strict-transport-security': { value: 'max-age=63072000' },

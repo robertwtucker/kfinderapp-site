@@ -99,11 +99,7 @@
     "name": "query kept",
     "host": "kfinderapp.com",
     "uri": "/support/",
-    "querystring": {
-      "a": {
-        "value": "1"
-      }
-    },
+    "rawQuery": "a=1",
     "expect": {
       "redirect": "https://kfinderapp.com/support?a=1"
     }
@@ -112,21 +108,45 @@
     "name": "multi-value query kept",
     "host": "kfinderapp.com",
     "uri": "/support.html",
-    "querystring": {
-      "a": {
-        "value": "1",
-        "multiValue": [
-          {
-            "value": "1"
-          },
-          {
-            "value": "2"
-          }
-        ]
-      }
-    },
+    "rawQuery": "a=1&a=2",
     "expect": {
       "redirect": "https://kfinderapp.com/support?a=1&a=2"
+    }
+  },
+  {
+    "name": "two keys keep request order",
+    "host": "kfinderapp.com",
+    "uri": "/support/",
+    "rawQuery": "b=2&a=1",
+    "expect": {
+      "redirect": "https://kfinderapp.com/support?b=2&a=1"
+    }
+  },
+  {
+    "name": "interleaved keys keep request order",
+    "host": "kfinderapp.com",
+    "uri": "/support/",
+    "rawQuery": "b=1&a=2&b=3",
+    "expect": {
+      "redirect": "https://kfinderapp.com/support?b=1&a=2&b=3"
+    }
+  },
+  {
+    "name": "empty value keeps =",
+    "host": "kfinderapp.com",
+    "uri": "/support/",
+    "rawQuery": "a=",
+    "expect": {
+      "redirect": "https://kfinderapp.com/support?a="
+    }
+  },
+  {
+    "name": "bare ? dropped",
+    "host": "kfinderapp.com",
+    "uri": "/support/",
+    "rawQuery": "",
+    "expect": {
+      "redirect": "https://kfinderapp.com/support"
     }
   },
   {
