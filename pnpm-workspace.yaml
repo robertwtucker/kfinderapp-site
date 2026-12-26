@@ -1,3 +1,6 @@
 allowBuilds:
   '@tailwindcss/oxide': true
   esbuild: true
+
+overrides:
+  domutils@3: 4.1.2
