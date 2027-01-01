@@ -1,13 +1,16 @@
 ---
 name: Lint PR
 permissions:
-  contents: read
+  pull-requests: read
 on:
-  pull_request_target:
+  # Not pull_request_target: GitHub blocks it by default on public repos, and
+  # this check only reads the PR title.
+  pull_request:
     types:
       - opened
       - edited
       - synchronize
+      - reopened
 
 jobs:
   main:
